@@ -1,6 +1,5 @@
 # 🧠 Advanced AI-Powered Medical Image Analysis
 
-### BSc Computer Science — Individual Project 2024/2025  
 **Author:** Ayoub Elghayati    - Contact : elayoub407@gmail.com
 
 ## 📝 Overview
