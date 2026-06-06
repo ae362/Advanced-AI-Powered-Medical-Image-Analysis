@@ -3,10 +3,6 @@
 ### BSc Computer Science — Individual Project 2024/2025  
 **Author:** Ayoub Elghayati    - Contact : elayoub407@gmail.com
 
-**Institution:** Canterbury Christ Church University  
-
-**Supervisor:** Ruth Thompson     - Contact : ruth.thompson1@canterbury.ac.uk
-
 ## 📝 Overview
 
 This system is an AI-powered medical image analysis platform designed to support the diagnosis of brain tumors and cancer with high precision and full explainability. It combines advanced deep learning techniques, Grad-CAM visualizations, and GPT-4-generated medical reports to provide a seamless and intelligent diagnostic workflow.
@@ -43,12 +39,6 @@ npm run dev
 
 ## 🔐 OpenAI Integration
 This system uses OpenAI's GPT-4 to generate explanations for medical predictions.
-
-⚠️ For security reasons, the actual API key is not included in the code.
-1. go to backend/important.txt
-2. copy the content to backend/api/views.py ( go to line 396)
-3. paste the content after the dash
-
 
 ## 🚀 Quickstart
 Once both frontend and backend are running:
@@ -97,15 +87,4 @@ Add real-time team collaboration tools
 
 Begin steps toward safe, validated clinical trials
 
-## 📄 Disclaimer
-This system is currently intended for academic and research purposes. However, it has been designed with real-world clinical integration in mind and may serve as a foundation for future healthcare-ready systems. Feedback from medical professionals is welcome.
-
-## 🙏 Acknowledgements
-Special thanks to:
-
-Ruth Thompson, Supervisor
-
-Canterbury Christ Church University
-
-OpenAI & PyTorch communities
 
