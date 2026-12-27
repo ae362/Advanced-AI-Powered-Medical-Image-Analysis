@@ -38,7 +38,7 @@ os.makedirs(os.path.join(MEDIA_ROOT, 'analysis_images'), exist_ok=True)
 
 
 
-DEFAULT_FROM_EMAIL = 'elayoub407@gmail.com'  # Replace with your SendGrid verified sender
+DEFAULT_FROM_EMAIL = ''  # Replace with your SendGrid verified sender
 EMAIL_BACKEND = 'sendgrid_backend.SendgridBackend'
 SENDGRID_SANDBOX_MODE_IN_DEBUG = False
 SENDGRID_API_KEY = 
