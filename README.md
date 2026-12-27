@@ -1,12 +1,12 @@
-# 🧠 Advanced AI-Powered Medical Image Analysis
+#  Advanced AI-Powered Medical Image Analysis
 
 **Author:** Ayoub Elghayati    - Contact : elayoub407@gmail.com
 
-## 📝 Overview
+##  Overview
 
 This system is an AI-powered medical image analysis platform designed to support the diagnosis of brain tumors and cancer with high precision and full explainability. It combines advanced deep learning techniques, Grad-CAM visualizations, and GPT-4-generated medical reports to provide a seamless and intelligent diagnostic workflow.
 
-### 🔍 Core Features
+###  Core Features
 
 - 🧠 **AI Diagnosis** — Deep learning models (CNNs + Transformers) for classifying medical images
 - 🔥 **Grad-CAM Visualizations** — Heatmaps that explain predictions
@@ -16,30 +16,10 @@ This system is an AI-powered medical image analysis platform designed to support
 - 📧 **Email Notifications** — Sends diagnostic results with visuals and explanations
 - 🌍 **Multilingual Support** — Translations for patient-friendly accessibility
 
-## ⚙️ Installation
-
-### 1. Backend Setup (Django + DRF)
-⚠️ Python 3.11.9 is recommended ⚠️
-
-```bash
-cd Backend
-pip install -r requirements.txt
-python manage.py runserver
-```
-### 2. Frontend Setup (React + Next.js)
-⚠️ New terminal to avoid interference with backend server
-
-2.
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-## 🔐 OpenAI Integration
+##  OpenAI Integration
 This system uses OpenAI's GPT-4 to generate explanations for medical predictions.
 
-## 🚀 Quickstart
+##  Quickstart
 Once both frontend and backend are running:
 
 Go to http://localhost:3000
@@ -57,13 +37,13 @@ Optionally send results via email
 
 
 
-## 📊 Performance
+##  Performance
 Model	Accuracy
 Brain Tumor	97.5%
 Cancer Detection	94.3%
 Avg. Inference	10–20s
 
-## 🛡️ Security & Compliance
+##  Security & Compliance
 Role-based access control (JWT)
 
 GDPR-compliant patient data handling
@@ -72,18 +52,12 @@ AES-256 encryption for sensitive records
 
 All API endpoints protected and validated
 
-## 📁 Architecture
+##  Architecture
 ```graphql
 ├── Backend/         # Django backend with AI services and APIs
 ├── frontend/        # React/Next.js frontend interface
 └── README.md
 ```
 
-## 🧠 Future Directions
-Expand to additional conditions (e.g. stroke,)
-
-Add real-time team collaboration tools
-
-Begin steps toward safe, validated clinical trials
 
 
