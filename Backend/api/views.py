@@ -16,7 +16,7 @@ from rest_framework import viewsets, status,permissions
 from rest_framework.decorators import action,api_view,permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from .models import Patient, Analysis,Disease,TrainingImage,TrainingClass, TrainingImage,CustomUser
+from .models import Patient, Analysis, Disease, TrainingImage, TrainingClass, CustomUser
 from .serializers import PatientSerializer, AnalysisSerializer,UserSerializer,  UserRegistrationSerializer
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from .ml_utils import  train_model
@@ -31,6 +31,7 @@ from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail, Attachment, FileContent, FileName, FileType, Disposition
 from django.conf import settings
 import json
+import os
 from .utils import send_analysis_completion_email
 from .utils import process_image, generate_explanation
 logger = logging.getLogger(__name__)
@@ -130,40 +131,44 @@ class AnalysisViewSet(viewsets.ModelViewSet):
             raise
 
     def generate_gradcam(self, model, img_tensor, pred_index=None):
+        activations = []
+        gradients = []
+        target_layer = model.features[-1] if hasattr(model, 'features') else model.layer4[-1]
+
+        def forward_hook(_module, _inp, out):
+            activations.append(out)
+
+        def backward_hook(_module, _grad_in, grad_out):
+            gradients.append(grad_out[0])
+
+        fh = target_layer.register_forward_hook(forward_hook)
+        bh = target_layer.register_full_backward_hook(backward_hook)
         try:
             model.eval()
-            feature_extractor = model.features
-            classifier = model.classifier
+            model.zero_grad()
+            x = img_tensor.clone().detach().requires_grad_(True)
+            with torch.enable_grad():
+                output = model(x)
+                if pred_index is None:
+                    pred_index = int(output.argmax(dim=1).item())
+                score = output[0, pred_index]
+                score.backward()
 
-            features = feature_extractor(img_tensor)
-            output = classifier(features.view(features.size(0), -1))
-
-            if pred_index is None:
-                pred_index = output.argmax(dim=1).item()
-
-            target = output[0][pred_index]
-            target.backward()
-
-            gradients = model.features[-1].grad
-            pooled_gradients = torch.mean(gradients, dim=[0, 2, 3])
-
-            for i in range(features.shape[1]):
-                features[:, i, :, :] *= pooled_gradients[i]
-
-            heatmap = torch.mean(features, dim=1).squeeze()
-            heatmap = np.maximum(heatmap.detach().cpu().numpy(), 0)
-            heatmap /= np.max(heatmap)
-
-            return heatmap
+            fmap = activations[0].detach()
+            grad = gradients[0].detach()
+            weights = torch.mean(grad, dim=(2, 3), keepdim=True)
+            cam = torch.sum(weights * fmap, dim=1).squeeze(0)
+            cam = torch.relu(cam).cpu().numpy()
+            max_val = float(np.max(cam))
+            if max_val > 1e-8:
+                cam = cam / max_val
+            return cam
         except Exception as e:
-            logger.error(f"Error in generate_gradcam: {str(e)}")
-            logger.error(f"Stack trace: ", exc_info=True)
+            logger.error(f"Error in generate_gradcam: {str(e)}", exc_info=True)
             return self.fallback_visualization(img_tensor)
-
-    def fallback_visualization(self, img_array):
-        # Simple fallback: return a grayscale version of the input image
-        gray = tf.image.rgb_to_grayscale(img_array[0])
-        return tf.squeeze(gray).numpy()
+        finally:
+            fh.remove()
+            bh.remove()
 
     def create_heatmap_overlay(self, image, heatmap):
         try:
@@ -175,8 +180,8 @@ class AnalysisViewSet(viewsets.ModelViewSet):
         except Exception as e:
             logger.error(f"Error in create_heatmap_overlay: {str(e)}")
             raise
+
     def fallback_visualization(self, img_tensor):
-        # Simple fallback: return a grayscale version of the input image
         gray = torch.mean(img_tensor, dim=1)
         return gray.squeeze().numpy()
     def load_model(self, model_path, model_type):
@@ -393,9 +398,16 @@ def extract_heatmap_metadata(base64_str):
         logger.error(f"Stack trace: {traceback.format_exc()}")
         return None
 
-client = OpenAI(api_key="sk-proj-include the key here")
+
 @api_view(['POST'])
 def generate_explanation_and_staging(request, analysis_id):
+    api_key = getattr(settings, "OPENAI_API_KEY", "") or os.getenv("OPENAI_API_KEY", "")
+    if not api_key:
+        return Response(
+            {"error": "OPENAI_API_KEY is not configured on the server."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    client = OpenAI(api_key=api_key)
     try:
         analysis = Analysis.objects.get(id=analysis_id)
     except Analysis.DoesNotExist:
