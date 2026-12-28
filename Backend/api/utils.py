@@ -12,6 +12,7 @@ from torchvision import transforms, models
 from PIL import Image
 import base64
 import io
+import os
 from openai import OpenAI
 
 logger = logging.getLogger(__name__)
@@ -52,35 +53,44 @@ def preprocess_image(image_file, model_type):
         raise
 
 def generate_gradcam(model, img_tensor, pred_index=None):
+    activations = []
+    gradients = []
+    target_layer = model.features[-1] if hasattr(model, 'features') else model.layer4[-1]
+
+    def forward_hook(_module, _inp, out):
+        activations.append(out)
+
+    def backward_hook(_module, _grad_in, grad_out):
+        gradients.append(grad_out[0])
+
+    fh = target_layer.register_forward_hook(forward_hook)
+    bh = target_layer.register_full_backward_hook(backward_hook)
     try:
         model.eval()
-        feature_extractor = model.features
-        classifier = model.classifier
+        model.zero_grad()
+        x = img_tensor.clone().detach().requires_grad_(True)
+        with torch.enable_grad():
+            output = model(x)
+            if pred_index is None:
+                pred_index = int(output.argmax(dim=1).item())
+            score = output[0, pred_index]
+            score.backward()
 
-        features = feature_extractor(img_tensor)
-        output = classifier(features.view(features.size(0), -1))
-
-        if pred_index is None:
-            pred_index = output.argmax(dim=1).item()
-
-        target = output[0][pred_index]
-        target.backward()
-
-        gradients = model.features[-1].grad
-        pooled_gradients = torch.mean(gradients, dim=[0, 2, 3])
-
-        for i in range(features.shape[1]):
-            features[:, i, :, :] *= pooled_gradients[i]
-
-        heatmap = torch.mean(features, dim=1).squeeze()
-        heatmap = np.maximum(heatmap.detach().cpu().numpy(), 0)
-        heatmap /= np.max(heatmap)
-
-        return heatmap
+        fmap = activations[0].detach()
+        grad = gradients[0].detach()
+        weights = torch.mean(grad, dim=(2, 3), keepdim=True)
+        cam = torch.sum(weights * fmap, dim=1).squeeze(0)
+        cam = torch.relu(cam).cpu().numpy()
+        max_val = float(np.max(cam))
+        if max_val > 1e-8:
+            cam = cam / max_val
+        return cam
     except Exception as e:
-        logger.error(f"Error in generate_gradcam: {str(e)}")
-        logger.error(f"Stack trace: ", exc_info=True)
+        logger.error(f"Error in generate_gradcam: {str(e)}", exc_info=True)
         return fallback_visualization(img_tensor)
+    finally:
+        fh.remove()
+        bh.remove()
 
 def fallback_visualization(img_tensor):
     gray = torch.mean(img_tensor, dim=1)
@@ -123,7 +133,6 @@ def process_image(image_file, model_type):
         logger.error(f"Error in process_image: {str(e)}")
         raise
 
-OPENAI_API_KEY = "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"
 
 def send_analysis_completion_email(analysis, detailed_report, image_data):
     if not analysis.patient.email:
@@ -165,7 +174,11 @@ def send_analysis_completion_email(analysis, detailed_report, image_data):
         raise
 
 def generate_explanation(prediction, confidence, analysis_type):
-    client = OpenAI(api_key=OPENAI_API_KEY)
+    api_key = getattr(settings, "OPENAI_API_KEY", "") or os.getenv("OPENAI_API_KEY", "")
+    if not api_key:
+        logger.warning("OPENAI_API_KEY is not configured; returning default clinical disclaimer.")
+        return "Automated narrative explanation requires OPENAI_API_KEY to be configured. Please consult a qualified clinician for diagnostic interpretation."
+    client = OpenAI(api_key=api_key)
 
     prompt = f"""
     As a medical imaging specialist, provide a detailed explanation for a {analysis_type} analysis with the following results:
