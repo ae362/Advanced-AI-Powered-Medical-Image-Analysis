@@ -1,3 +1,3 @@
-* text=auto
+﻿* text=auto
 frontend/package-lock.json linguist-generated=true
-frontend/src/components/ui/** linguist-vendored=true
+frontend/src/** linguist-vendored=true
