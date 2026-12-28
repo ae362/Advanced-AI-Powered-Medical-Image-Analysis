@@ -1,2 +1,3 @@
-# Auto detect text files and perform LF normalization
 * text=auto
+frontend/package-lock.json linguist-generated=true
+frontend/src/components/ui/** linguist-vendored=true
