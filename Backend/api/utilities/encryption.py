@@ -4,6 +4,9 @@ import base64
 import os
 
 def get_or_create_key():
+    env_key = os.getenv('FIELD_ENCRYPTION_KEY', '').strip()
+    if env_key:
+        return env_key.encode()
     key_file = os.path.join(settings.BASE_DIR, 'encryption_key.key')
     if os.path.exists(key_file):
         with open(key_file, 'rb') as file:
