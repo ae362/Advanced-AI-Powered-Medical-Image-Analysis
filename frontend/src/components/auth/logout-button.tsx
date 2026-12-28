@@ -14,7 +14,8 @@ export function LogoutButton() {
   const handleLogout = async () => {
     setIsLoading(true)
     try {
-      const response = await fetch('http://localhost:8000/api/logout/', {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+      const response = await fetch(`${apiBase}/logout/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -114,7 +114,8 @@ export function ModelTraining() {
     setTrainingProgress(0)
 
     try {
-      const eventSource = new EventSource('http://localhost:8000/api/training/start/stream/')
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+      const eventSource = new EventSource(`${apiBase}/training/start/stream/`)
     
       eventSource.onmessage = (event) => {
         const data = JSON.parse(event.data)

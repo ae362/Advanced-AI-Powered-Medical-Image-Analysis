@@ -20,7 +20,8 @@ export default function LoginPage() {
     const formData = new FormData(event.currentTarget)
 
     try {
-      const response = await fetch('http://localhost:8000/api/token/', {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+      const response = await fetch(`${apiBase}/token/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

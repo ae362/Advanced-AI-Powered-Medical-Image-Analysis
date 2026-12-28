@@ -5,8 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Users, FileText } from 'lucide-react'
 
 async function fetchDashboardData() {
-  const patientsResponse = await fetch('http://localhost:8000/api/patients/')
-  const analysesResponse = await fetch('http://localhost:8000/api/analyses/')
+  const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const patientsResponse = await fetch(`${apiBase}/patients/`)
+  const analysesResponse = await fetch(`${apiBase}/analyses/`)
   
   const patients = await patientsResponse.json()
   const analyses = await analysesResponse.json()

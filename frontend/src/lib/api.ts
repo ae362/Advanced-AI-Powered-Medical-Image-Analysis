@@ -1,6 +1,6 @@
 import { Patient, Analysis,Disease,AnalysisFormData} from "@/types/medical"
 import { AppError, handleError, retryOperation } from './error-handling';
-const API_BASE_URL = 'http://localhost:8000/api'  // Update this to match your Django backend URL
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
 import { getAccessToken, isTokenExpired, refreshAccessToken } from './auth';
 
 async function fetchWithToken(url: string, options: RequestInit = {}) {
